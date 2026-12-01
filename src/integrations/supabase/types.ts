@@ -615,6 +615,46 @@ export type Database = {
           },
         ]
       }
+      payments: {
+        Row: {
+          confirmed_at: string | null
+          created_at: string
+          id: string
+          lamports: number
+          plan: string
+          reference: string
+          signature: string | null
+          status: string
+          user_id: string
+          wallet: string
+        }
+        ComputedFields: never
+        Insert: {
+          confirmed_at?: string | null
+          created_at?: string
+          id?: string
+          lamports: number
+          plan: string
+          reference: string
+          signature?: string | null
+          status?: string
+          user_id: string
+          wallet: string
+        }
+        Update: {
+          confirmed_at?: string | null
+          created_at?: string
+          id?: string
+          lamports?: number
+          plan?: string
+          reference?: string
+          signature?: string | null
+          status?: string
+          user_id?: string
+          wallet?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           bio: string
@@ -815,6 +855,34 @@ export type Database = {
         }
         Relationships: []
       }
+      subscriptions: {
+        Row: {
+          created_at: string
+          expires_at: string | null
+          plan: string
+          source: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          expires_at?: string | null
+          plan: string
+          source?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          expires_at?: string | null
+          plan?: string
+          source?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       supabase_oauth_connections: {
         Row: {
           access_token_ciphertext: string
@@ -881,6 +949,28 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      usage_daily: {
+        Row: {
+          count: number
+          day: string
+          kind: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          count?: number
+          day: string
+          kind: string
+          user_id: string
+        }
+        Update: {
+          count?: number
+          day?: string
+          kind?: string
+          user_id?: string
+        }
+        Relationships: []
       }
       user_roles: {
         Row: {
@@ -985,6 +1075,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      consume_usage: {
+        Args: { _kind: string; _limit: number; _user: string }
+        Returns: boolean
+      }
       get_public_profile: {
         Args: { p_username: string }
         Returns: {
@@ -1091,6 +1185,10 @@ export type Database = {
           total_files: number
           updated_at: string
         }[]
+      }
+      release_usage: {
+        Args: { _kind: string; _user: string }
+        Returns: undefined
       }
       search_public_profiles: {
         Args: { p_limit?: number; p_query?: string }
