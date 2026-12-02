@@ -161,7 +161,15 @@ export function BuildPanel({
       const result = await start({
         data: { projectId: id, platform, repo: repo.trim() || slug, isPrivate },
       });
-      if (!result.ok) throw new Error(result.error);
+      if (!result.ok) {
+        if ("limit" in result) {
+          toast.error(result.error, {
+            action: { label: "See plans", onClick: () => window.location.assign("/pricing") },
+          });
+          return;
+        }
+        throw new Error(result.error);
+      }
       setBuild(result.build);
       toast.success("Build started on GitHub");
     } catch (error) {

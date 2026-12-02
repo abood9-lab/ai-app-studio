@@ -4,7 +4,7 @@ import {
   activePlan,
   nextExpiry,
   nextResetAt,
-  priceLamports,
+  lamportsForPlan,
   purchaseBlockReason,
   withinLimit,
 } from "@/lib/plans";
@@ -13,11 +13,17 @@ import { base58Encode, checkPayment, type ParsedSolanaTx } from "@/lib/solana-ve
 const now = new Date("2026-12-01T16:00:00Z");
 
 describe("plan prices", () => {
-  it("charges 0.1, 0.3 and 0.8 SOL", () => {
-    expect(priceLamports("starter")).toBe(100_000_000);
-    expect(priceLamports("pro")).toBe(300_000_000);
-    expect(priceLamports("enterprise")).toBe(800_000_000);
-    expect(priceLamports("free")).toBe(0);
+  it("charges 9, 25 and 59 dollars", () => {
+    expect(PLANS.free.priceUsd).toBe(0);
+    expect(PLANS.starter.priceUsd).toBe(9);
+    expect(PLANS.pro.priceUsd).toBe(25);
+    expect(PLANS.enterprise.priceUsd).toBe(59);
+  });
+
+  it("converts dollars to SOL at the live rate, never rounding below the price", () => {
+    expect(lamportsForPlan("pro", 50)).toBe(500_000_000);
+    expect(lamportsForPlan("starter", 70)).toBe(128_571_429);
+    expect(() => lamportsForPlan("pro", 0)).toThrow();
   });
 });
 
@@ -75,13 +81,15 @@ describe("buying a plan", () => {
 });
 
 describe("payment verification", () => {
-  const expected = { merchant: "MERCHANT", reference: "REF", lamports: 300_000_000 };
+  const expected = { merchant: "MERCHANT", reference: "REF", lamports: 300_000_000, payBefore: 2000 };
   const tx = (over: {
     err?: unknown;
     keys?: string[];
     destination?: string;
     lamports?: number;
+    blockTime?: number;
   }): ParsedSolanaTx => ({
+    blockTime: over.blockTime ?? 1500,
     meta: { err: over.err ?? null },
     transaction: {
       message: {
@@ -111,6 +119,10 @@ describe("payment verification", () => {
     expect(checkPayment(tx({ lamports: 299_999_999 }), expected).ok).toBe(false);
     expect(checkPayment(tx({ destination: "SOMEONE" }), expected).ok).toBe(false);
     expect(checkPayment(tx({ keys: ["PAYER", "MERCHANT", "OTHER_REF"] }), expected).ok).toBe(false);
+  });
+
+  it("rejects a payment sent after the price quote expired", () => {
+    expect(checkPayment(tx({ blockTime: 2001 }), expected).ok).toBe(false);
   });
 
   it("encodes references as base58", () => {

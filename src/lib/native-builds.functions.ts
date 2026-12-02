@@ -74,6 +74,10 @@ export const startNativeBuild = createServerFn({ method: "POST" })
     );
     if (!plan.ok) return { ok: false as const, error: plan.reason };
     const pipelinePaths = new Set(plan.files.map((f) => f.path));
+    // Each build counts against the caller's daily plan allowance.
+    const billing = await import("@/lib/billing.server");
+    const allowance = await billing.consumeUsage(context.userId, "build");
+    if (!allowance.ok) return { ok: false as const, error: allowance.message, limit: true };
     try {
       const pushed = await g.pushFiles({
         token: conn.token,
@@ -102,6 +106,8 @@ export const startNativeBuild = createServerFn({ method: "POST" })
       if (insertError || !row) return { ok: false as const, error: "Could not record the build" };
       return { ok: true as const, build: toBuild(row) };
     } catch (err) {
+      // The build never started, so it does not use up the allowance.
+      await billing.releaseUsage(context.userId, "build").catch(() => undefined);
       return {
         ok: false as const,
         error: err instanceof Error ? err.message : "Could not start the build",

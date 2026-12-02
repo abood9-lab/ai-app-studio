@@ -9,14 +9,16 @@ export const LAMPORTS_PER_SOL = 1_000_000_000;
 /** How long one payment keeps a plan active. */
 export const PLAN_PERIOD_DAYS = 30;
 /** Solana address that receives payments. Payments stay switched off while this is empty. */
-export const MERCHANT_WALLET = "";
+export const MERCHANT_WALLET: string = "84BEmMUHgrkdm4eor9RNRfTU9YACx6F6MAnLjE4C66uX";
+/** How long a quoted SOL amount stays payable before a fresh quote is needed. */
+export const QUOTE_MINUTES = 30;
 
 export interface Plan {
   id: PlanId;
   name: string;
   tagline: string;
-  /** Price for 30 days, in SOL. */
-  priceSol: number;
+  /** Price for 30 days, in US dollars; charged in SOL at the rate when checkout opens. */
+  priceUsd: number;
   /** Most uses allowed per UTC day. */
   limits: Record<UsageKind, number>;
   popular?: true;
@@ -27,21 +29,21 @@ export const PLANS: Record<PlanId, Plan> = {
     id: "free",
     name: "Free",
     tagline: "Try the builder every day at no cost.",
-    priceSol: 0,
+    priceUsd: 0,
     limits: { ai: 5, build: 1 },
   },
   starter: {
     id: "starter",
     name: "Starter",
     tagline: "For side projects and first releases.",
-    priceSol: 0.1,
+    priceUsd: 9,
     limits: { ai: 50, build: 5 },
   },
   pro: {
     id: "pro",
     name: "Pro",
     tagline: "For builders shipping apps every week.",
-    priceSol: 0.3,
+    priceUsd: 25,
     limits: { ai: 200, build: 20 },
     popular: true,
   },
@@ -49,7 +51,7 @@ export const PLANS: Record<PlanId, Plan> = {
     id: "enterprise",
     name: "Enterprise",
     tagline: "For teams and studios building at scale.",
-    priceSol: 0.8,
+    priceUsd: 59,
     limits: { ai: 1000, build: 100 },
   },
 };
@@ -69,8 +71,10 @@ export function isPaidPlan(value: string): value is PaidPlanId {
   return value === "starter" || value === "pro" || value === "enterprise";
 }
 
-export function priceLamports(plan: PlanId): number {
-  return Math.round(PLANS[plan].priceSol * LAMPORTS_PER_SOL);
+/** SOL amount (in lamports) worth the plan's dollar price; rounds up so a payment never falls short. */
+export function lamportsForPlan(plan: PlanId, solUsd: number): number {
+  if (!Number.isFinite(solUsd) || solUsd <= 0) throw new Error("Invalid SOL price");
+  return Math.ceil((PLANS[plan].priceUsd / solUsd) * LAMPORTS_PER_SOL);
 }
 
 export function formatSol(lamports: number): string {

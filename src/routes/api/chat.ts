@@ -142,7 +142,7 @@ async function verifyCaller(request: Request) {
 
   const { data, error } = await client.auth.getUser(token);
   if (error || !data.user) return false;
-  return { client, token };
+  return { client, token, userId: data.user.id };
 }
 
 /** Enabled skills of the signed-in user, read with their own session so RLS limits it to their rows. */
@@ -243,6 +243,13 @@ export const Route = createFileRoute("/api/chat")({
           parsedBody = ChatRequestSchema.parse(await request.json());
         } catch {
           return Response.json({ error: "Invalid chat request payload" }, { status: 400 });
+        }
+
+        // Every AI request counts against the caller's daily plan allowance.
+        const { consumeUsage } = await import("@/lib/billing.server");
+        const allowance = await consumeUsage(authorized.userId, "ai");
+        if (!allowance.ok) {
+          return Response.json({ error: allowance.message, limit: true }, { status: 429 });
         }
 
         const skillsPrompt =

@@ -14,6 +14,7 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as CommunityRouteImport } from './routes/community'
 import { Route as ExploreRouteImport } from './routes/explore'
 import { Route as MessagesRouteImport } from './routes/messages'
+import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as AdminStorageRouteImport } from './routes/admin.storage'
 import { Route as ApiChatRouteImport } from './routes/api/chat'
 import { Route as ApiEnhancerRouteImport } from './routes/api/enhancer'
@@ -49,6 +50,11 @@ const ExploreRoute = ExploreRouteImport.update({
 const MessagesRoute = MessagesRouteImport.update({
   id: '/messages',
   path: '/messages',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PricingRoute = PricingRouteImport.update({
+  id: '/pricing',
+  path: '/pricing',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminStorageRoute = AdminStorageRouteImport.update({
@@ -114,6 +120,7 @@ export interface FileRoutesByFullPath {
   '/community': typeof CommunityRoute
   '/explore': typeof ExploreRoute
   '/messages': typeof MessagesRoute
+  '/pricing': typeof PricingRoute
   '/admin/storage': typeof AdminStorageRoute
   '/api/chat': typeof ApiChatRoute
   '/api/enhancer': typeof ApiEnhancerRoute
@@ -132,6 +139,7 @@ export interface FileRoutesByTo {
   '/community': typeof CommunityRoute
   '/explore': typeof ExploreRoute
   '/messages': typeof MessagesRoute
+  '/pricing': typeof PricingRoute
   '/admin/storage': typeof AdminStorageRoute
   '/api/chat': typeof ApiChatRoute
   '/api/enhancer': typeof ApiEnhancerRoute
@@ -151,6 +159,7 @@ export interface FileRoutesById {
   '/community': typeof CommunityRoute
   '/explore': typeof ExploreRoute
   '/messages': typeof MessagesRoute
+  '/pricing': typeof PricingRoute
   '/admin/storage': typeof AdminStorageRoute
   '/api/chat': typeof ApiChatRoute
   '/api/enhancer': typeof ApiEnhancerRoute
@@ -171,6 +180,7 @@ export interface FileRouteTypes {
     | '/community'
     | '/explore'
     | '/messages'
+    | '/pricing'
     | '/admin/storage'
     | '/api/chat'
     | '/api/enhancer'
@@ -189,6 +199,7 @@ export interface FileRouteTypes {
     | '/community'
     | '/explore'
     | '/messages'
+    | '/pricing'
     | '/admin/storage'
     | '/api/chat'
     | '/api/enhancer'
@@ -207,6 +218,7 @@ export interface FileRouteTypes {
     | '/community'
     | '/explore'
     | '/messages'
+    | '/pricing'
     | '/admin/storage'
     | '/api/chat'
     | '/api/enhancer'
@@ -226,6 +238,7 @@ export interface RootRouteChildren {
   CommunityRoute: typeof CommunityRoute
   ExploreRoute: typeof ExploreRoute
   MessagesRoute: typeof MessagesRoute
+  PricingRoute: typeof PricingRoute
   AdminStorageRoute: typeof AdminStorageRoute
   ApiChatRoute: typeof ApiChatRoute
   ApiEnhancerRoute: typeof ApiEnhancerRoute
@@ -274,6 +287,13 @@ declare module '@tanstack/react-router' {
       path: '/messages'
       fullPath: '/messages'
       preLoaderRoute: typeof MessagesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pricing': {
+      id: '/pricing'
+      path: '/pricing'
+      fullPath: '/pricing'
+      preLoaderRoute: typeof PricingRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/admin/storage': {
@@ -362,6 +382,7 @@ const rootRouteChildren: RootRouteChildren = {
   CommunityRoute: CommunityRoute,
   ExploreRoute: ExploreRoute,
   MessagesRoute: MessagesRoute,
+  PricingRoute: PricingRoute,
   AdminStorageRoute: AdminStorageRoute,
   ApiChatRoute: ApiChatRoute,
   ApiEnhancerRoute: ApiEnhancerRoute,

@@ -8,7 +8,8 @@ import {
   limitReachedMessage,
   nextExpiry,
   nextResetAt,
-  priceLamports,
+  lamportsForPlan,
+  QUOTE_MINUTES,
   purchaseBlockReason,
   utcDay,
   type PaidPlanId,
@@ -125,6 +126,36 @@ async function rpc<T>(method: string, params: unknown[]): Promise<T> {
   return body.result as T;
 }
 
+/** Current SOL price in US dollars, from the first source that answers. */
+async function solUsdPrice(): Promise<number> {
+  const sources: Array<{ url: string; read: (body: unknown) => unknown }> = [
+    {
+      url: "https://api.coingecko.com/api/v3/simple/price?ids=solana&vs_currencies=usd",
+      read: (body) => (body as { solana?: { usd?: number } }).solana?.usd,
+    },
+    {
+      url: "https://api.coinbase.com/v2/prices/SOL-USD/spot",
+      read: (body) => Number((body as { data?: { amount?: string } }).data?.amount),
+    },
+    {
+      url: "https://api.kraken.com/0/public/Ticker?pair=SOLUSD",
+      read: (body) =>
+        Number((body as { result?: { SOLUSD?: { c?: string[] } } }).result?.SOLUSD?.c?.[0]),
+    },
+  ];
+  for (const source of sources) {
+    try {
+      const res = await fetch(source.url, { headers: { Accept: "application/json" } });
+      if (!res.ok) continue;
+      const price = source.read(await res.json());
+      if (typeof price === "number" && Number.isFinite(price) && price > 0) return price;
+    } catch {
+      // try the next source
+    }
+  }
+  throw new Error("SOL price unavailable");
+}
+
 export type IntentResult =
   | {
       ok: true;
@@ -155,6 +186,14 @@ export async function createPaymentIntent(
   if ((count ?? 0) >= 20)
     return { ok: false, error: "Too many checkout attempts. Please try again in an hour." };
 
+  let lamports: number;
+  try {
+    lamports = lamportsForPlan(plan, await solUsdPrice());
+  } catch (err) {
+    console.error("[billing] price", err);
+    return { ok: false, error: "Could not get the current SOL price. Please try again." };
+  }
+
   let blockhash: string;
   let balanceLamports: number;
   try {
@@ -170,7 +209,6 @@ export async function createPaymentIntent(
   }
 
   const reference = base58Encode(crypto.getRandomValues(new Uint8Array(32)));
-  const lamports = priceLamports(plan);
   const { error } = await supabaseAdmin
     .from("payments")
     .insert({ user_id: userId, plan, lamports, reference, wallet });
@@ -191,7 +229,7 @@ export async function confirmPayment(
 ): Promise<ConfirmResult> {
   const { data: payment } = await supabaseAdmin
     .from("payments")
-    .select("id, plan, lamports, signature, status")
+    .select("id, plan, lamports, signature, status, created_at")
     .eq("user_id", userId)
     .eq("reference", reference)
     .maybeSingle();
@@ -225,6 +263,7 @@ export async function confirmPayment(
       merchant: MERCHANT_WALLET,
       reference,
       lamports: Number(payment.lamports),
+      payBefore: Math.floor(new Date(payment.created_at).getTime() / 1000) + QUOTE_MINUTES * 60,
     });
     if (!check.ok) {
       await supabaseAdmin.from("payments").update({ status: "failed" }).eq("id", payment.id);

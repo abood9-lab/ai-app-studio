@@ -45,6 +45,12 @@ export const Route = createFileRoute("/api/enhancer")({
           return Response.json({ error: "Invalid prompt" }, { status: 400 });
         }
 
+        const { consumeUsage } = await import("@/lib/billing.server");
+        const allowance = await consumeUsage(userRes.user.id, "ai");
+        if (!allowance.ok) {
+          return Response.json({ error: allowance.message, limit: true }, { status: 429 });
+        }
+
         try {
           const completion = await generateChatCompletion({
             model: "openai/gpt-6.1-terra",

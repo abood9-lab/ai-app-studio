@@ -1,6 +1,8 @@
 /** Checks that a Solana transaction really is the payment we asked for. */
 
 export interface ParsedSolanaTx {
+  /** Unix seconds the transaction landed. */
+  blockTime?: number | null;
   meta: { err: unknown } | null;
   transaction: {
     message: {
@@ -18,6 +20,8 @@ export interface ExpectedPayment {
   /** One-time address added to the transfer so the payment belongs to exactly one checkout. */
   reference: string;
   lamports: number;
+  /** Unix seconds after which the quoted amount is no longer accepted. */
+  payBefore: number;
 }
 
 export type PaymentCheck = { ok: true } | { ok: false; reason: string };
@@ -28,6 +32,8 @@ export function checkPayment(tx: ParsedSolanaTx, expected: ExpectedPayment): Pay
   const message = tx.transaction.message;
   if (!message.accountKeys.some((key) => key.pubkey === expected.reference))
     return { ok: false, reason: "This transaction belongs to a different checkout." };
+  if (typeof tx.blockTime !== "number" || tx.blockTime > expected.payBefore)
+    return { ok: false, reason: "This price quote expired before the payment was sent." };
   let received = 0;
   for (const instruction of message.instructions) {
     const info = instruction.parsed?.info;

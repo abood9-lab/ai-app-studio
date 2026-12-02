@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { ArrowRight, MessageSquare, Newspaper, Users } from "lucide-react";
+import { ArrowRight, Gem, MessageSquare, Newspaper, Users } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
 import { useAuth } from "@/hooks/use-auth";
 import { useUnreadCount } from "@/hooks/use-unread-messages";
@@ -29,6 +29,9 @@ export function CommunityHeader() {
                 {unread > 9 ? "9+" : unread}
               </span>
             )}
+          </Link>
+          <Link to="/pricing" className={navLink}>
+            <Gem className="size-4" /> <span className="hidden sm:inline">Pricing</span>
           </Link>
           <Link
             to="/chat"

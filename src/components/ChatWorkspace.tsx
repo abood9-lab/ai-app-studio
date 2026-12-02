@@ -666,6 +666,12 @@ export function ChatWorkspace({
         );
         if (!response.ok || !response.body) {
           const failure = (await response.json().catch(() => ({}))) as { error?: string };
+          if (response.status === 429 && failure.error) {
+            toast.error(failure.error, {
+              action: { label: "See plans", onClick: () => void navigate({ to: "/pricing" }) },
+            });
+            controller.abort();
+          }
           throw new Error(failure.error || `Request failed (${response.status})`);
         }
         const reader = response.body.getReader();
@@ -688,7 +694,7 @@ export function ChatWorkspace({
         setStreaming(false);
       }
     },
-    [callChat, persistChat, saveProject, runCloud],
+    [callChat, persistChat, saveProject, runCloud, navigate],
   );
 
   const discover = useCallback(

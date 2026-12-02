@@ -1,5 +1,7 @@
 /** Browser-only helpers for paying with the Phantom wallet. Call from event handlers only. */
 
+import type { Blockhash } from "@solana/web3.js";
+
 interface PhantomKey {
   toString(): string;
 }
@@ -54,7 +56,7 @@ export async function sendPayment(
   });
   const transaction = new Transaction();
   transaction.feePayer = payer;
-  transaction.recentBlockhash = intent.blockhash;
+  transaction.recentBlockhash = intent.blockhash as Blockhash;
   transaction.add(transfer);
   const { signature } = await provider.signAndSendTransaction(transaction);
   return signature;

@@ -195,6 +195,9 @@ function Index() {
             >
               Builders
             </Link>
+            <Link to="/pricing" className="transition-colors hover:text-foreground">
+              Pricing
+            </Link>
           </nav>
           <div className="flex items-center gap-2">
             <Link
